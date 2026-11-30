@@ -49,6 +49,7 @@ struct PinpointShortcutEditor: View {
 
 struct PinpointChangelogView: View {
     @State private var search = ""
+    @State private var expanded: Set<String> = []
     private struct Release: Identifiable {
         let version: String
         var notes: [String]
@@ -81,12 +82,24 @@ struct PinpointChangelogView: View {
             } else if visible.isEmpty {
                 ContentUnavailableView.search(text: search)
             }
-            ForEach(visible) { release in
-                Section("Version " + release.version) {
-                    ForEach(Array(release.notes.enumerated()), id: \.offset) { entry in
-                        HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "circle.fill").font(.system(size: 5)).padding(.top, 7).foregroundStyle(Color.accentColor)
-                            Text(entry.element).frame(maxWidth: .infinity, alignment: .leading)
+            Section {
+                ForEach(visible) { release in
+                    DisclosureGroup(isExpanded: Binding(
+                        get: { expanded.contains(release.id) },
+                        set: { value in
+                            if value { expanded.insert(release.id) } else { expanded.remove(release.id) }
+                        }
+                    )) {
+                        ForEach(Array(release.notes.enumerated()), id: \.offset) { entry in
+                            HStack(alignment: .top, spacing: 8) {
+                                Image(systemName: "circle.fill").font(.system(size: 5)).padding(.top, 6).foregroundStyle(Color.accentColor)
+                                Text(entry.element).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                            }.padding(.vertical, 2)
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("v" + release.version).font(.headline)
+                            Text(release.notes.first ?? "Release notes").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
                 }
@@ -94,6 +107,17 @@ struct PinpointChangelogView: View {
         }
         .navigationTitle("Changelog")
         .searchable(text: $search, prompt: "Search versions or changes")
+        .onAppear { if let first = releases.first { expanded.insert(first.id) } }
+        .onChange(of: search) { _, value in
+            if !value.isEmpty { expanded = Set(visible.map(\.id)) }
+        }
+        .toolbar {
+            Menu {
+                Button("Expand all") { expanded = Set(visible.map(\.id)) }
+                Button("Collapse all") { expanded.removeAll() }
+            } label: { Image(systemName: "ellipsis.circle") }
+            .accessibilityLabel("Changelog display options")
+        }
     }
 }
 
