@@ -82,7 +82,7 @@ jobs:
   release:
     name: publish release
     needs: build
-    if: github.event_name != 'pull_request' && github.repository == 'clayisthegoat/PinpointApp' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pinpoint-v'))
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'clayisthegoat/PinpointApp' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pinpoint-v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -107,6 +107,11 @@ jobs:
 
           tag="v$version"
           asset="Pinpoint-unsigned.ipa"
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Release $tag already exists; preserving published release."
+            exit 0
+          fi
 
           checksum="$(sha256sum "$asset" | awk '{ print $1 }')"
           notes="$(mktemp)"
