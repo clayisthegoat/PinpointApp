@@ -2,7 +2,8 @@ import SwiftUI
 
 extension MapSpoofView {
     var controls: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: panelLayout == "Compact" ? 6 : 12) {
+            if panelLayout != "Compact" || model.areLocationWritesPausedForCellularHandoff {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Selected location")
@@ -20,6 +21,7 @@ extension MapSpoofView {
                 }
             }
 
+            }
             if model.routeRunning {
                 HStack {
                     ProgressView(value: model.routeProgress)
@@ -69,16 +71,23 @@ extension MapSpoofView {
             }
 
             if model.simulatedCoordinate != nil {
-                cellularHandoffControl
+                if panelLayout != "Compact" || model.isCellularHandoffInProgress || model.areLocationWritesPausedForCellularHandoff { cellularHandoffControl }
 
+                if panelLayout == "Expanded" {
                 Text("Background keepalive is \(model.backgroundKeepAliveEnabled ? "on" : "off"). Restore returns the device's real GPS.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            if panelLayout == "Expanded" {
+                Label(model.isReady ? "Device ready" : "Device setup required", systemImage: model.isReady ? "checkmark.shield" : "exclamationmark.shield")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, 16)
-        .padding(.top, 14)
+        .padding(.top, panelLayout == "Compact" ? 4 : 14)
         .padding(.bottom, 10)
         .background(.ultraThinMaterial)
     }
