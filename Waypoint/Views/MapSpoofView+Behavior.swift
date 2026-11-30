@@ -29,19 +29,26 @@ extension MapSpoofView {
     }
 
     func activeBanner(_ coordinate: SelectedCoordinate) -> some View {
-        HStack(spacing: 9) {
-            Circle()
-                .fill(activeStatusColor)
-                .frame(width: 9, height: 9)
-            Text(activeStatusText(for: coordinate))
-                .font(.subheadline.weight(.semibold))
-                .lineLimit(1)
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { sessionExpanded.toggle() }
+            } label: {
+                HStack(spacing: 9) {
+                    Circle().fill(activeStatusColor).frame(width: 9, height: 9)
+                    Text(activeStatusText(for: coordinate)).font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Image(systemName: sessionExpanded ? "chevron.up" : "chevron.down")
+                }
+            }.buttonStyle(.plain)
+            if sessionExpanded {
+                LabeledContent("Mode", value: model.routeRunning ? "Route" : "Fixed location")
+                LabeledContent("Device", value: model.isReady ? "Ready" : "Setup required")
+                Button("Restore real location", role: .destructive) { Task { await model.stopSimulation() } }
+                    .disabled(model.isChangingSimulation || model.isCellularLaunchRunning)
+            }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: Capsule())
-        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+        .padding(14)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
     }
 
     private var activeStatusColor: Color {
@@ -91,7 +98,7 @@ extension MapSpoofView {
         guard let event else { return }
         eventDismissTask?.cancel()
 
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.82)) {
             displayedEvent = event
         }
 
@@ -107,7 +114,7 @@ extension MapSpoofView {
             }
             try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled, displayedEvent?.id == event.id else { return }
-            withAnimation(.easeOut(duration: 0.22)) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                 displayedEvent = nil
             }
         }
