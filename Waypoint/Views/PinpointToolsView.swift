@@ -7,14 +7,16 @@ struct PinpointPlace: Codable, Identifiable {
     var coordinate: SelectedCoordinate
     var folder: String? = nil
     var recordedAt: Date? = nil
+    var markerSymbol: String? = nil
+    var markerColor: String? = nil
 }
 
 extension MapSpoofView {
     var pinpointMapStyle: MapStyle {
         switch mapStyleChoice {
         case "Satellite": return .imagery(elevation: .realistic)
-        case "Hybrid": return .hybrid(elevation: .realistic)
-        default: return .standard(elevation: .realistic)
+        case "Hybrid": return .hybrid(elevation: .realistic, pointsOfInterest: showPOI ? .all : .excludingAll, showsTraffic: showTraffic)
+        default: return .standard(elevation: .realistic, pointsOfInterest: showPOI ? .all : .excludingAll, showsTraffic: showTraffic)
         }
     }
     func recordHistory(_ coordinate: SelectedCoordinate) {
@@ -55,6 +57,10 @@ struct PinpointToolsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Label("Pinpoint", systemImage: "mappin.circle.fill").font(.title2.bold()).foregroundStyle(Color.accentColor)
+                    LabeledContent("Device", value: model.isReady ? "Ready" : "Setup required")
+                }
                 Section("Connection & diagnostics") {
                     NavigationLink { PinpointDiagnosticsView().environmentObject(model) } label: { Label("Connection diagnostics", systemImage: "stethoscope") }
                     status("Pairing record", model.pairingState.isReady)
@@ -70,6 +76,7 @@ struct PinpointToolsView: View {
                     NavigationLink { FavoriteFoldersView(data: $favoritesData) } label: { Label("Favorite folders", systemImage: "folder") }
                 }
                 Section("Map appearance") {
+                    PinpointPanelPreferences()
                     Picker("Style", selection: $mapStyleChoice) {
                         ForEach(["Standard", "Satellite", "Hybrid"], id: \.self) { Text($0) }
                     }
