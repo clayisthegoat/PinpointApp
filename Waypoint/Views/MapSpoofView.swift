@@ -19,7 +19,12 @@ struct MapSpoofView: View {
     @AppStorage("pinpointHaptics") var interfaceHaptics = true
     @AppStorage("pinpointShowFavorites") var showFavoriteMarkers = true
     @AppStorage("pinpointShortcuts") var shortcutOrder = "favorites,walk,drive,diagnostics"
+    @AppStorage("pinpointPanelLayout") var panelLayout = "Standard"
+    @AppStorage("pinpointTraffic") var showTraffic = false
+    @AppStorage("pinpointPOI") var showPOI = true
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State var controlsCollapsed = false
+    @State var sessionExpanded = false
     @State var toolsPresented = false
     @State var homeDestination: String?
     @State var searchText = ""
