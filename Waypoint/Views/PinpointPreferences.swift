@@ -17,9 +17,11 @@ struct PinpointPreferences: View {
                 Picker("Theme", selection: $theme) {
                     ForEach(["System", "Light", "Dark"], id: \.self) { Text($0) }
                 }
+                PinpointAppearancePreview(accent: PinpointAppearance.color(accent))
                 PinpointAccentPicker(accent: $accent)
             }
             Section("Map & interaction") {
+                PinpointPanelPreferences()
                 Toggle("Interface haptics", isOn: $haptics)
                 Toggle("Show favorites on map", isOn: $showFavorites)
                 NavigationLink("Bottom shortcuts") { PinpointShortcutEditor() }
