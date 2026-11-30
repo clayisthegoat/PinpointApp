@@ -1,5 +1,10 @@
 # Pinpoint changelog
 
+## 2.0.0 Beta 1
+
+- Development preview: compact changelog, adaptive control panel, map layer controls, appearance preview and favorite marker customization.
+- Remaining planned features and device validation are pending; not a stable release.
+
 ## 1.9.2
 
 - Restored the complete published release history in the bundled changelog.
