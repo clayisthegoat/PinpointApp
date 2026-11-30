@@ -26,12 +26,15 @@ extension MapSpoofView {
             VStack(spacing: 0) {
                 if model.routeRunning { RouteDashboard().environmentObject(model) }
                 Button {
-                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { controlsCollapsed.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                        if panelLayout == "Compact" { panelLayout = "Standard"; controlsCollapsed = false }
+                        else { controlsCollapsed.toggle() }
+                    }
                 } label: {
-                    Label(controlsCollapsed ? "Show controls" : "Hide controls", systemImage: controlsCollapsed ? "chevron.up" : "chevron.down")
+                    Label(panelLayout == "Compact" ? "Expand controls" : (controlsCollapsed ? "Show controls" : "Hide controls"), systemImage: controlsCollapsed ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(8)
                 }.background(.ultraThinMaterial)
-                if !controlsCollapsed || model.isCellularHandoffInProgress || model.isCellularLaunchRunning || model.areLocationWritesPausedForCellularHandoff {
+                if !controlsCollapsed || panelLayout == "Compact" || model.isCellularHandoffInProgress || model.isCellularLaunchRunning || model.areLocationWritesPausedForCellularHandoff {
                     controls
                 } else if model.simulatedCoordinate != nil {
                     Button("Restore real location", role: .destructive) { Task { await model.stopSimulation() } }
