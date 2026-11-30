@@ -41,10 +41,10 @@ struct FavoriteLocationsView: View {
                                 if item.id == place.id { updated.name = name }
                                 return updated
                             })
-                        }, remove: { save(places.filter { $0.id != place.id }) })
+                        }, customize: { updated in save(places.map { $0.id == updated.id ? updated : $0 }) }, remove: { save(places.filter { $0.id != place.id }) })
                     } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: "star.fill").foregroundStyle(Color.accentColor)
+                            Image(systemName: place.markerSymbol ?? "star.fill").foregroundStyle(PinpointAppearance.color(place.markerColor ?? "Blue"))
                                 .frame(width: 36, height: 36)
                                 .background(Color.accentColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 4) {
@@ -113,6 +113,7 @@ private struct FavoriteDetailView: View {
     @State var place: PinpointPlace
     let choose: (SelectedCoordinate) -> Void
     let rename: (String) -> Void
+    let customize: (PinpointPlace) -> Void
     let remove: () -> Void
     @State private var confirmingRemoval = false
     var body: some View {
@@ -120,6 +121,16 @@ private struct FavoriteDetailView: View {
             Section {
                 FavoriteMapPreview(coordinate: place.coordinate)
                 LabeledContent("Coordinates", value: favoriteCoordinates(place.coordinate))
+            }
+            Section("Marker appearance") {
+                Picker("Symbol", selection: Binding(get: { place.markerSymbol ?? "star.fill" }, set: { place.markerSymbol = $0; customize(place) })) {
+                    ForEach(["star.fill", "house.fill", "briefcase.fill", "graduationcap.fill", "heart.fill", "mappin.circle.fill"], id: \.self) { symbol in
+                        Label(symbol, systemImage: symbol).tag(symbol)
+                    }
+                }
+                Picker("Color", selection: Binding(get: { place.markerColor ?? "Blue" }, set: { place.markerColor = $0; customize(place) })) {
+                    ForEach(["Blue", "Red", "Green", "Orange", "Purple", "Pink", "Yellow", "Teal"], id: \.self) { Text($0) }
+                }
             }
             Section {
                 Button { choose(place.coordinate) } label: { Label("Set as selected location", systemImage: "mappin.and.ellipse").font(.headline) }
