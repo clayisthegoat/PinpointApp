@@ -20,12 +20,13 @@ extension MapSpoofView {
             }
             .padding(.top, 8)
             .padding(.horizontal)
+            VStack { Spacer(); HStack { Spacer(); PinpointMapLayerControls() }; Spacer() }.padding(.trailing, 12)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if model.routeRunning { RouteDashboard().environmentObject(model) }
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) { controlsCollapsed.toggle() }
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { controlsCollapsed.toggle() }
                 } label: {
                     Label(controlsCollapsed ? "Show controls" : "Hide controls", systemImage: controlsCollapsed ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(8)
@@ -40,6 +41,8 @@ extension MapSpoofView {
                 homeShortcuts
             }
         }
+        .onAppear { controlsCollapsed = panelLayout == "Compact" }
+        .onChange(of: panelLayout) { _, value in controlsCollapsed = value == "Compact" }
         .navigationTitle("Pinpoint")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -217,7 +220,7 @@ extension MapSpoofView {
                     ForEach((try? JSONDecoder().decode([PinpointPlace].self, from: namedFavoritesData)) ?? []) { place in
                         Annotation(place.name, coordinate: place.coordinate.coreLocationCoordinate) {
                             Button { select(place.coordinate.coreLocationCoordinate) } label: {
-                                Image(systemName: "star.circle.fill").font(.title2).foregroundStyle(.yellow)
+                                Image(systemName: place.markerSymbol ?? "star.circle.fill").font(.title2).foregroundStyle(PinpointAppearance.color(place.markerColor ?? "Yellow"))
                                     .background(.white, in: Circle())
                             }.buttonStyle(.plain)
                         }
