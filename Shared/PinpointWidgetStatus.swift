@@ -13,10 +13,25 @@ struct PinpointWidgetStatus: Codable, Equatable {
 
     var staleAfter: Date? { confirmedAt?.addingTimeInterval(20) }
 
-    private static var defaults: UserDefaults? {
-        guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) != nil else { return nil }
-        return UserDefaults(suiteName: group)
-    }
+    private static let defaults: UserDefaults? = {
+        let manager = FileManager.default
+        if manager.containerURL(forSecurityApplicationGroupIdentifier: group) != nil {
+            return UserDefaults(suiteName: group)
+        }
+
+        // Some re-signers add the signing team's suffix to both targets' group.
+        guard let profileURL = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let profile = try? Data(contentsOf: profileURL),
+              let start = profile.range(of: Data("<?xml".utf8)),
+              let end = profile.range(of: Data("</plist>".utf8), in: start.lowerBound..<profile.endIndex),
+              let plist = (try? PropertyListSerialization.propertyList(from: profile[start.lowerBound..<end.upperBound], format: nil)) as? [String: Any],
+              let entitlements = plist["Entitlements"] as? [String: Any],
+              let groups = entitlements["com.apple.security.application-groups"] as? [String],
+              let signedGroup = groups.first(where: {
+                  $0.hasPrefix(group + ".") && manager.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
+              }) else { return nil }
+        return UserDefaults(suiteName: signedGroup)
+    }()
 
     static func read() -> Self? {
         guard let data = defaults?.data(forKey: key) else { return nil }

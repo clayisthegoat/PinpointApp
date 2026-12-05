@@ -77,11 +77,44 @@ jobs:
           ditto build/Waypoint.xcarchive/Products/Applications/Waypoint.app Payload/Waypoint.app
           ditto -c -k --sequesterRsrc --keepParent Payload Pinpoint-unsigned.ipa
 
+      - name: Verify archived app and widget metadata
+        run: |
+          set -euo pipefail
+          app="Payload/Waypoint.app"
+          widget="$app/PlugIns/PinpointWidget.appex"
+          version="$(awk -F'"' '/MARKETING_VERSION:/ { print $2; exit }' project.yml)"
+          build="$(awk -F'"' '/CURRENT_PROJECT_VERSION:/ { print $2; exit }' project.yml)"
+          for bundle in "$app" "$widget"; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")" = "$version"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundle/Info.plist")" = "$build"
+            test "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$bundle/Info.plist")" = 17.4
+          done
+          test -f "$app/Assets.car"
+          test -f "$app/Graphite60x60@2x.png"
+          test -f "$app/Sunset60x60@2x.png"
+          unzip -tq Pinpoint-unsigned.ipa
+
+      - name: Package with App Group metadata for re-signing
+        run: |
+          set -euo pipefail
+          app="Payload/Waypoint.app"
+          widget="$app/PlugIns/PinpointWidget.appex"
+          test -d "$widget"
+          codesign --force --sign - --generate-entitlement-der --entitlements PinpointWidget/PinpointWidget.entitlements "$widget"
+          codesign --force --sign - --generate-entitlement-der --entitlements Waypoint/Waypoint.entitlements "$app"
+          for bundle in "$app" "$widget"; do
+            codesign -d --entitlements - "$bundle" > /tmp/pinpoint-entitlements.plist
+            /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' /tmp/pinpoint-entitlements.plist | grep -Fx group.app.pinpoint.ios
+          done
+          ditto -c -k --sequesterRsrc --keepParent Payload Pinpoint-widget-resign.ipa
+
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: Pinpoint-unsigned-ipa
-          path: Pinpoint-unsigned.ipa
+          path: |
+            Pinpoint-unsigned.ipa
+            Pinpoint-widget-resign.ipa
           retention-days: 30
 
   release:
@@ -112,6 +145,8 @@ jobs:
 
           tag="v$version"
           asset="Pinpoint-unsigned.ipa"
+          widget_asset="Pinpoint-widget-resign.ipa"
+          test -s "$widget_asset"
 
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::notice::Release $tag already exists; preserving published release."
@@ -123,7 +158,7 @@ jobs:
           printf '%s\n' \
             "## Pinpoint $version" \
             "" \
-            "Unsigned Pinpoint IPA. Sign it with a compatible iOS signing method before installation; SideStore is supported but optional." \
+            "Both IPAs require signing before installation. The widget re-signing IPA includes ad hoc App Group metadata for provisioning the status widget. Use it with a signer that supports App Groups and keep the widget extension when signing." \
             "" \
             "### Changes in this version" \
             "" \
@@ -150,7 +185,7 @@ jobs:
             "SHA-256: $checksum" \
             >> "$notes"
 
-          gh release create "$tag" "$asset" \
+          gh release create "$tag" "$asset" "$widget_asset" \
             --target "$GITHUB_SHA" \
             --title "Pinpoint v$version" \
             --notes-file "$notes" \

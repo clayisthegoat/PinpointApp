@@ -4,6 +4,7 @@ import SwiftUI
 @MainActor
 struct DriveModeView: View {
     @EnvironmentObject var model: AppModel
+    @AppStorage("pinpointHaptics") private var haptics = true
     let initial: SelectedCoordinate
     let favorites: [PinpointPlace]
     var walking = false
@@ -109,7 +110,7 @@ struct DriveModeView: View {
                         startMovement()
                     } label: { Label(starting ? "Starting route…" : (walking ? "Start walk" : "Start drive"), systemImage: walking ? "figure.walk" : "car.fill").frame(maxWidth: .infinity).contentShape(Rectangle()) }
                     .buttonStyle(.borderedProminent)
-                    .sensoryFeedback(.selection, trigger: starting)
+                    .sensoryFeedback(.selection, trigger: starting) { _, newValue in haptics && newValue }
                     .disabled(stops.isEmpty || calculating || starting)
                 }
                 
@@ -141,7 +142,14 @@ struct DriveModeView: View {
                 error = "Location updates are busy or paused. Try again when ready."
                 return
             }
-            if model.simulatedCoordinate == nil { await model.startSimulation(at: initial) }
+            if model.simulatedCoordinate == nil {
+                if CellularPathMonitor.shared.activeConnection == .cellular {
+                    model.beginAdaptiveLaunch(at: initial)
+                    error = "After mobile data setup, tap Start again to begin the route."
+                    return
+                }
+                await model.startSimulation(at: initial)
+            }
             guard let origin = model.simulatedCoordinate else {
                 error = "Could not establish the starting location. Check connection diagnostics."
                 return
