@@ -103,7 +103,7 @@ jobs:
           codesign --force --sign - --generate-entitlement-der --entitlements PinpointWidget/PinpointWidget.entitlements "$widget"
           codesign --force --sign - --generate-entitlement-der --entitlements Waypoint/Waypoint.entitlements "$app"
           for bundle in "$app" "$widget"; do
-            codesign -d --entitlements - "$bundle" > /tmp/pinpoint-entitlements.plist
+            codesign -d --xml --entitlements :- "$bundle" > /tmp/pinpoint-entitlements.plist
             /usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' /tmp/pinpoint-entitlements.plist | grep -Fx group.app.pinpoint.ios
           done
           ditto -c -k --sequesterRsrc --keepParent Payload Pinpoint-widget-resign.ipa
@@ -154,6 +154,7 @@ jobs:
           fi
 
           checksum="$(sha256sum "$asset" | awk '{ print $1 }')"
+          widget_checksum="$(sha256sum "$widget_asset" | awk '{ print $1 }')"
           notes="$(mktemp)"
           printf '%s\n' \
             "## Pinpoint $version" \
@@ -182,7 +183,8 @@ jobs:
             "Pinpoint uses Apple's software-simulated developer location. Apps can detect or reject simulated locations." \
             "" \
             "Source commit: $GITHUB_SHA" \
-            "SHA-256: $checksum" \
+            "SHA-256 ($asset): $checksum" \
+            "SHA-256 ($widget_asset): $widget_checksum" \
             >> "$notes"
 
           gh release create "$tag" "$asset" "$widget_asset" \
