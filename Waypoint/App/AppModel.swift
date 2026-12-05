@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published var preparationMessage = ""
     @Published var simulatedCoordinate: SelectedCoordinate?
     @Published var isChangingSimulation = false
+    @Published var lastLocationWrite: Date?
+    @Published var recoveryCoordinate: SelectedCoordinate?
     @Published var simulationEvent: SimulationEvent?
     @Published var cellularHandoffState: CellularHandoffState = .idle
     @Published var cellularLaunchState: CellularLaunchState = .idle
@@ -158,10 +160,16 @@ final class AppModel: ObservableObject {
         let event = SimulationEvent(kind: kind, coordinate: coordinate)
         simulationEvent = event
         PinpointLog.shared.add(event.accessibilityAnnouncement, severity: kind == .connectionLost ? "Error" : "Info")
+        if kind == .started || kind == .moved || kind == .cellularReady {
+            lastLocationWrite = .now
+            recoveryCoordinate = nil
+        }
         refreshSimulationActivity()
 
-        feedbackGenerator.prepare()
-        feedbackGenerator.notificationOccurred(kind == .connectionLost ? .error : .success)
+        if UserDefaults.standard.object(forKey: "pinpointHaptics") as? Bool ?? true {
+            feedbackGenerator.prepare()
+            feedbackGenerator.notificationOccurred(kind == .connectionLost ? .error : .success)
+        }
         UIAccessibility.post(notification: .announcement, argument: event.accessibilityAnnouncement)
     }
 

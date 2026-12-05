@@ -11,8 +11,8 @@ extension AppModel {
         routeSpeed = 0
     }
 
-    func beginRoute(to destination: SelectedCoordinate, walking: Bool, speed: Double, testVariation: Double = 0, previewedRoute: MKRoute? = nil) {
-        guard let origin = simulatedCoordinate, !routeRunning, speed > 0,
+    func beginRoute(to destinations: [SelectedCoordinate], walking: Bool, speed: Double, testVariation: Double = 0, previewedRoutes: [MKRoute] = []) {
+        guard let origin = simulatedCoordinate, !routeRunning, !destinations.isEmpty, speed.isFinite, speed > 0,
               !isChangingSimulation, !areLocationWritesPausedForCellularHandoff else {
             presentError(title: "Cannot start route", message: "Check the starting location and connection readiness.")
             return
@@ -27,27 +27,27 @@ extension AppModel {
         activeRouteLine = nil
         routeTask = Task { [weak self] in
             guard let self else { return }
-            defer { self.routeRunning = false; self.routePaused = false }
-            do {
-                let request = MKDirections.Request()
-                request.source = MKMapItem(placemark: MKPlacemark(coordinate: origin.coreLocationCoordinate))
-                request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination.coreLocationCoordinate))
-                request.transportType = walking ? .walking : .automobile
-                let resolvedRoute: MKRoute?
-                if let previewedRoute { resolvedRoute = previewedRoute }
-                else { resolvedRoute = try await MKDirections(request: request).calculate().routes.first }
-                guard let route = resolvedRoute else {
-                    self.presentError(title: "No route", message: "Choose a reachable destination.")
-                    return
+            defer {
+                if !Task.isCancelled {
+                    self.routeTask = nil
+                    self.routeRunning = false
+                    self.routePaused = false
                 }
-                self.activeRouteLine = route.polyline
-                self.routeDistance = route.distance
-                let points = route.polyline.points()
-                let count = route.polyline.pointCount
-                guard count > 1 else { self.presentError(title: "No movement", message: "Choose a destination farther away."); return }
-                let coordinates = (0..<count).map { points[$0].coordinate }
+            }
+            do {
+                let routes = previewedRoutes.isEmpty
+                    ? try await Self.resolveRoute(from: origin, through: destinations, walking: walking)
+                    : previewedRoutes
+                try Task.checkCancellation()
+                self.activeRouteLine = Self.combinedPolyline(routes)
+                self.routeDistance = routes.reduce(0) { $0 + $1.distance }
+                let coordinates = routes.flatMap { route in
+                    let points = route.polyline.points()
+                    return (0..<route.polyline.pointCount).map { points[$0].coordinate }
+                }
+                guard coordinates.count > 1 else { return }
                 var traveled = 0.0
-                for index in 1..<count {
+                for index in 1..<coordinates.count {
                     let a = coordinates[index-1], b = coordinates[index]
                     let distance = CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
                     let steps = max(1, Int(ceil(distance / (speed / 3.6 * 2))))
@@ -65,12 +65,13 @@ extension AppModel {
                         let fraction = Double(step) / Double(steps)
                         let coordinate = SelectedCoordinate(latitude: a.latitude + (b.latitude-a.latitude)*fraction, longitude: a.longitude + (b.longitude-a.longitude)*fraction)
                         await self.updateRouteLocation(coordinate)
+                        try Task.checkCancellation()
                         self.routeSpeed = testSpeed
                         guard self.simulatedCoordinate == coordinate else {
                             self.presentError(title: "Route interrupted", message: "Could not update the simulated location.")
                             return
                         }
-                        self.routeProgress = min(1, (traveled + distance*fraction) / max(route.distance, 1))
+                        self.routeProgress = min(1, (traveled + distance*fraction) / max(self.routeDistance, 1))
                     }
                     traveled += distance
                 }

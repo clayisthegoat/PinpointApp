@@ -142,6 +142,8 @@ extension AppModel {
                 try await bridge.setLocation(coordinate)
                 guard simulationSessionID == sessionID else { return }
                 SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
+                lastLocationWrite = .now
+                refreshSimulationActivity()
             } catch {
                 guard simulationSessionID == sessionID else { return }
                 simulationConnectionFailed(error, notificationSessionID: sessionID)

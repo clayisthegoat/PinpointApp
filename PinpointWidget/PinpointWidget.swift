@@ -2,25 +2,52 @@ import WidgetKit
 import ActivityKit
 import SwiftUI
 
-struct PinpointEntry: TimelineEntry { let date: Date }
-struct PinpointProvider: TimelineProvider {
-    func placeholder(in context: Context) -> PinpointEntry { PinpointEntry(date: .now) }
-    func getSnapshot(in context: Context, completion: @escaping (PinpointEntry) -> Void) { completion(PinpointEntry(date: .now)) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PinpointEntry>) -> Void) {
-        completion(Timeline(entries: [PinpointEntry(date: .now)], policy: .never))
+struct PinpointEntry: TimelineEntry {
+    let date: Date
+    var status: PinpointWidgetStatus?
+    var stale: Bool {
+        guard status?.active == true else { return false }
+        return status?.staleAfter.map { $0 <= date } ?? true
     }
 }
+
+struct PinpointProvider: TimelineProvider {
+    func placeholder(in context: Context) -> PinpointEntry { PinpointEntry(date: .now) }
+
+    func getSnapshot(in context: Context, completion: @escaping (PinpointEntry) -> Void) {
+        completion(PinpointEntry(date: .now, status: PinpointWidgetStatus.read()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PinpointEntry>) -> Void) {
+        let now = Date.now
+        let status = PinpointWidgetStatus.read()
+        var entries = [PinpointEntry(date: now, status: status)]
+        if status?.active == true, let expiry = status?.staleAfter, expiry > now {
+            entries.append(PinpointEntry(date: expiry, status: status))
+        }
+        completion(Timeline(entries: entries, policy: .after(now.addingTimeInterval(300))))
+    }
+}
+
 struct PinpointWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "PinpointLauncher", provider: PinpointProvider()) { _ in
-            VStack(alignment: .leading, spacing: 8) {
-                Image(systemName: "mappin.circle.fill").font(.largeTitle).foregroundStyle(.blue)
-                Text("Pinpoint").font(.headline)
-                Text("Open location tools").font(.caption).foregroundStyle(.secondary)
-                Text("Open app to check session").font(.caption2).foregroundStyle(.secondary)
+        StaticConfiguration(kind: PinpointWidgetStatus.kind, provider: PinpointProvider()) { entry in
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Pinpoint", systemImage: "mappin.circle.fill").font(.headline)
+                Text(entry.stale ? "Open to verify session" : entry.status?.status ?? "Open to check session")
+                    .font(.caption).foregroundStyle(.secondary)
+                if let status = entry.status, status.active {
+                    Text(status.mode).font(.caption)
+                    if status.mode != "Stationary" { ProgressView(value: status.progress) }
+                    if let confirmedAt = status.confirmedAt {
+                        Text(confirmedAt, style: .relative).font(.caption2)
+                    }
+                }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .containerBackground(for: .widget) { Color.blue.opacity(0.08) }
-        }.configurationDisplayName("Pinpoint").description("Open Pinpoint from your Home Screen.").supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
+        }.configurationDisplayName("Pinpoint status")
+            .description("Shows the last reported location session status.")
+            .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
 

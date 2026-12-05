@@ -91,6 +91,7 @@ extension AppModel {
             guard simulationSessionID == sessionID else { return }
             simulatedCoordinate = coordinate
             SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
+            lastLocationWrite = .now
             refreshSimulationActivity()
             beginResendLoop(for: sessionID)
         } catch {
@@ -131,6 +132,7 @@ extension AppModel {
         }
 
         simulatedCoordinate = nil
+        lastLocationWrite = nil
         BackgroundKeepAlive.shared.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         if didConfirmStop {
@@ -173,6 +175,7 @@ extension AppModel {
                     try await self.bridge.setLocation(coordinate)
                     guard !Task.isCancelled, self.simulationSessionID == sessionID else { return }
                     SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
+                    self.lastLocationWrite = .now
                     self.refreshSimulationActivity()
                 } catch {
                     guard !Task.isCancelled, self.simulationSessionID == sessionID else { return }
@@ -190,7 +193,8 @@ extension AppModel {
         duringCellularHandoff: Bool = false
     ) {
         if requireCurrentSession, simulationSessionID != notificationSessionID { return }
-        guard !isStoppingSimulation, simulatedCoordinate != nil else { return }
+        guard !isStoppingSimulation, let failedCoordinate = simulatedCoordinate else { return }
+        recoveryCoordinate = failedCoordinate
 
         cancelRoute()
         restoreTask?.cancel()
@@ -200,6 +204,7 @@ extension AppModel {
         cancelCellularHandoffWork(resetState: !duringCellularHandoff)
         simulationSessionID = nil
         simulatedCoordinate = nil
+        lastLocationWrite = nil
         BackgroundKeepAlive.shared.stop()
         UIApplication.shared.isIdleTimerDisabled = false
         SimulationNotificationMonitor.shared.reportUnexpectedStop(for: notificationSessionID)

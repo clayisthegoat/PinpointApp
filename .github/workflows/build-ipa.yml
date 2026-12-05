@@ -2,6 +2,11 @@ name: Build unsigned IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the validated build as the latest stable release
+        type: boolean
+        default: false
   push:
     branches: [main, 'pinpoint-v*']
   pull_request:
@@ -82,7 +87,7 @@ jobs:
   release:
     name: publish release
     needs: build
-    if: github.event_name == 'workflow_dispatch' && github.repository == 'clayisthegoat/PinpointApp' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pinpoint-v'))
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.repository == 'clayisthegoat/PinpointApp' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/pinpoint-v'))
     runs-on: ubuntu-latest
     permissions:
       contents: write

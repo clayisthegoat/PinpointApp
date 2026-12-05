@@ -49,7 +49,7 @@ extension MapSpoofView {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .controlSize(panelLayout == "Compact" ? .regular : .large)
                 .disabled(
                     model.routeRunning || model.isChangingSimulation ||
                     model.isPreparing ||
@@ -65,13 +65,13 @@ extension MapSpoofView {
                         Label("Restore", systemImage: "location.slash.fill")
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .controlSize(panelLayout == "Compact" ? .regular : .large)
                     .disabled(model.isChangingSimulation || model.isCellularLaunchRunning)
                 }
             }
 
             if model.simulatedCoordinate != nil {
-                if panelLayout != "Compact" || model.isCellularHandoffInProgress || model.areLocationWritesPausedForCellularHandoff { cellularHandoffControl }
+                cellularHandoffControl
 
                 if panelLayout == "Expanded" {
                 Text("Background keepalive is \(model.backgroundKeepAliveEnabled ? "on" : "off"). Restore returns the device's real GPS.")

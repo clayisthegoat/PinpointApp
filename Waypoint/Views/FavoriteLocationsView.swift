@@ -52,6 +52,9 @@ struct FavoriteLocationsView: View {
                                 Text(favoriteCoordinates(place.coordinate)).font(.caption).foregroundStyle(.secondary)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }

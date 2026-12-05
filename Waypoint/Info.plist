@@ -19,6 +19,23 @@
 	</array>
 	<key>CFBundleIcons</key>
 	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>Graphite</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Graphite60x60</string>
+				</array>
+			</dict>
+			<key>Sunset</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Sunset60x60</string>
+				</array>
+			</dict>
+		</dict>
 		<key>CFBundlePrimaryIcon</key>
 		<dict>
 			<key>CFBundleIconFiles</key>
@@ -34,6 +51,27 @@
 	</dict>
 	<key>CFBundleIcons~ipad</key>
 	<dict>
+		<key>CFBundleAlternateIcons</key>
+		<dict>
+			<key>Graphite</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Graphite60x60</string>
+					<string>Graphite76x76</string>
+					<string>Graphite83.5x83.5</string>
+				</array>
+			</dict>
+			<key>Sunset</key>
+			<dict>
+				<key>CFBundleIconFiles</key>
+				<array>
+					<string>Sunset60x60</string>
+					<string>Sunset76x76</string>
+					<string>Sunset83.5x83.5</string>
+				</array>
+			</dict>
+		</dict>
 		<key>CFBundlePrimaryIcon</key>
 		<dict>
 			<key>CFBundleIconFiles</key>
@@ -99,7 +137,10 @@
 		<false/>
 	</dict>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIImageName</key>
+		<string>LaunchMark</string>
+	</dict>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>

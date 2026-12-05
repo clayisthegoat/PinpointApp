@@ -2,6 +2,12 @@ import MapKit
 import SwiftUI
 
 extension MapSpoofView {
+    private var canReconnect: Bool {
+        let connection = pathMonitor.activeConnection
+        return (connection == .wifi || connection == .cellular) && !model.isChangingSimulation
+            && !model.isPreparing && !model.isCellularLaunchRunning
+    }
+
     private var baseContent: some View {
         ZStack(alignment: .top) {
             map
@@ -16,6 +22,11 @@ extension MapSpoofView {
                 if let active = model.simulatedCoordinate {
                     activeBanner(active)
                         .transition(.opacity)
+                } else if let coordinate = model.recoveryCoordinate {
+                    Button { model.beginAdaptiveLaunch(at: coordinate) } label: {
+                        Label("Reconnect last location", systemImage: "arrow.clockwise")
+                            .padding(12).modifier(PinpointGlassSurface())
+                    }.disabled(!canReconnect)
                 }
             }
             .padding(.top, 8)
@@ -27,14 +38,13 @@ extension MapSpoofView {
                 if model.routeRunning { RouteDashboard().environmentObject(model) }
                 Button {
                     withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                        if panelLayout == "Compact" { panelLayout = "Standard"; controlsCollapsed = false }
-                        else { controlsCollapsed.toggle() }
+                        controlsCollapsed.toggle()
                     }
                 } label: {
-                    Label(panelLayout == "Compact" ? "Expand controls" : (controlsCollapsed ? "Show controls" : "Hide controls"), systemImage: controlsCollapsed ? "chevron.up" : "chevron.down")
+                    Label(controlsCollapsed ? "Show controls" : "Hide controls", systemImage: controlsCollapsed ? "chevron.up" : "chevron.down")
                         .font(.caption.weight(.semibold)).frame(maxWidth: .infinity).padding(8)
                 }.background(.ultraThinMaterial)
-                if !controlsCollapsed || panelLayout == "Compact" || model.isCellularHandoffInProgress || model.isCellularLaunchRunning || model.areLocationWritesPausedForCellularHandoff {
+                if !controlsCollapsed || model.isCellularHandoffInProgress || model.isCellularLaunchRunning || model.areLocationWritesPausedForCellularHandoff {
                     controls
                 } else if model.simulatedCoordinate != nil {
                     Button("Restore real location", role: .destructive) { Task { await model.stopSimulation() } }
@@ -44,8 +54,7 @@ extension MapSpoofView {
                 homeShortcuts
             }
         }
-        .onAppear { controlsCollapsed = panelLayout == "Compact" }
-        .onChange(of: panelLayout) { _, value in controlsCollapsed = value == "Compact" }
+        .onChange(of: panelLayout) { _, _ in controlsCollapsed = false }
         .navigationTitle("Pinpoint")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

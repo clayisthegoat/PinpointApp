@@ -9,8 +9,6 @@ struct PinpointPreferences: View {
     @AppStorage("pinpointMapStyle") private var mapStyle = "Standard"
     @AppStorage("pinpointShowFavorites") private var showFavorites = true
     @AppStorage("pinpointLiveActivity") private var liveActivity = true
-    @State private var updateStatus = ""
-    @State private var checking = false
     var body: some View {
         Form {
             Section("Appearance") {
@@ -19,6 +17,7 @@ struct PinpointPreferences: View {
                 }
                 PinpointAppearancePreview(accent: PinpointAppearance.color(accent))
                 PinpointAccentPicker(accent: $accent)
+                PinpointIconPicker()
             }
             Section("Map & interaction") {
                 PinpointPanelPreferences()
@@ -35,17 +34,8 @@ struct PinpointPreferences: View {
                 NavigationLink { PinpointBackupView() } label: { Label("Backup & restore", systemImage: "externaldrive") }
             }
             Section("Updates") {
+                NavigationLink("Version & updates") { PinpointUpdateView() }
                 NavigationLink("Full changelog") { PinpointChangelogView() }
-                LabeledContent("Installed", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")
-                Button { Task { await checkUpdates() } } label: {
-                    HStack {
-                        Label("Check for updates", systemImage: "arrow.down.circle")
-                        Spacer()
-                        if checking { ProgressView() }
-                    }
-                }.disabled(checking)
-                if !updateStatus.isEmpty { Text(updateStatus).font(.caption) }
-                Link("GitHub releases", destination: URL(string: "https://github.com/clayisthegoat/PinpointApp/releases")!)
             }
             Section("About") {
                 LabeledContent("App", value: "Pinpoint")
@@ -55,19 +45,6 @@ struct PinpointPreferences: View {
             .tint(PinpointAppearance.color(accent))
             .accentColor(PinpointAppearance.color(accent))
     }
-    private func checkUpdates() async {
-        checking = true
-        defer { checking = false }
-        do {
-            let (data, response) = try await URLSession.shared.data(from: URL(string: "https://api.github.com/repos/clayisthegoat/PinpointApp/releases/latest")!)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { updateStatus = "GitHub request failed."; return }
-            let release = try JSONDecoder().decode(Release.self, from: data)
-            let latest = String(release.tag_name.dropFirst()).components(separatedBy: "-").first ?? ""
-            let installed = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-            updateStatus = latest.compare(installed, options: .numeric) == .orderedDescending ? "Update available: " + latest : "No newer version found (" + latest + ")."
-        } catch { updateStatus = error.localizedDescription }
-    }
-    private struct Release: Decodable { let tag_name: String }
 }
 
 struct PinpointBackup: Codable {

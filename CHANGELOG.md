@@ -1,5 +1,18 @@
 # Pinpoint changelog
 
+## 2.0.0
+
+- Save named walk and drive routes with ordered, reorderable stops and speed settings. Preview the full itinerary before starting movement.
+- Switch between Standard, Satellite and Hybrid maps. Control traffic and points of interest in supported map styles.
+- Customize favorite marker colors and symbols, and browse favorites in roomier rows.
+- Choose Original, Graphite or Sunset app icons. Added branded launch artwork and a live accent preview.
+- Choose Compact, Standard or Expanded controls independently of whether the panel is collapsed.
+- Reconnect at the last simulated location after a lost connection through the existing guided Wi-Fi or cellular flow.
+- See the last confirmed location write and session health in the expanded session indicator, Settings, Live Activity and status widget. Home Screen status sharing requires App Group access from the signing profile.
+- Refreshed Settings, device setup steps and the update screen. Added accessible status labels, Reduce Motion support for panel expansion and respect for the simulation haptics preference.
+- Use Liquid Glass where supported and system materials on earlier iOS versions. The minimum iOS version remains 17.4.
+- Kept the compact, collapsible and searchable offline changelog with the full release history.
+
 ## 2.0.0 Beta 1
 
 - Development preview: compact changelog, adaptive control panel, map layer controls, appearance preview and favorite marker customization.

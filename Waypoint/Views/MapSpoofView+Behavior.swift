@@ -40,15 +40,16 @@ extension MapSpoofView {
                     Image(systemName: sessionExpanded ? "chevron.up" : "chevron.down")
                 }
             }.buttonStyle(.plain)
+            .accessibilityValue(sessionExpanded ? "Expanded" : "Collapsed")
             if sessionExpanded {
                 LabeledContent("Mode", value: model.routeRunning ? "Route" : "Fixed location")
-                LabeledContent("Device", value: model.isReady ? "Ready" : "Setup required")
+                PinpointSessionHealth()
                 Button("Restore real location", role: .destructive) { Task { await model.stopSimulation() } }
                     .disabled(model.isChangingSimulation || model.isCellularLaunchRunning)
             }
         }
         .padding(14)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .modifier(PinpointGlassSurface())
     }
 
     private var activeStatusColor: Color {

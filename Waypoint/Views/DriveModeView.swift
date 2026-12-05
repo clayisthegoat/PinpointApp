@@ -1,17 +1,33 @@
 import MapKit
 import SwiftUI
 
+@MainActor
 struct DriveModeView: View {
     @EnvironmentObject var model: AppModel
     let initial: SelectedCoordinate
     let favorites: [PinpointPlace]
     var walking = false
-    @State private var destination: SelectedCoordinate?
+    @AppStorage("pinpointSavedRoutes") private var savedData = Data()
+    @State private var stops: [SelectedCoordinate] = []
+    @State private var savePresented = false
+    @State private var routeName = ""
+    private var saved: [PinpointSavedRoute] {
+        (try? JSONDecoder().decode([PinpointSavedRoute].self, from: savedData)) ?? []
+    }
+
+    private func store(_ routes: [PinpointSavedRoute]) {
+        guard savedData.isEmpty || (try? JSONDecoder().decode([PinpointSavedRoute].self, from: savedData)) != nil,
+              let encoded = try? JSONEncoder().encode(routes) else {
+            error = "Saved routes could not be updated."
+            return
+        }
+        savedData = encoded
+    }
     @State private var previewOrigin: SelectedCoordinate?
     @State private var previewID = UUID()
     @State private var speed = 60.0
     @State private var variation = 0.0
-    @State private var route: MKRoute?
+    @State private var routes: [MKRoute] = []
     @State private var calculating = false
     @State private var starting = false
     @State private var error: String?
@@ -22,21 +38,43 @@ struct DriveModeView: View {
                 if let origin = model.simulatedCoordinate { Text(String(format: "%.5f, %.5f", origin.latitude, origin.longitude)) }
                 else { Text("Movement will start from your selected map pin.").font(.caption) }
             }
-            Section("Destination") {
+            Section("Stops") {
+                if stops.isEmpty {
+                    ContentUnavailableView("No stops", systemImage: "point.topleft.down.to.point.bottomright.curvepath", description: Text("Add stops in the order you want to visit them."))
+                }
+                ForEach(stops.indices, id: \.self) { index in
+                    Text("\(index + 1). " + String(format: "%.5f, %.5f", stops[index].latitude, stops[index].longitude))
+                        .font(.caption.monospacedDigit())
+                }
+                .onDelete { stops.remove(atOffsets: $0) }
+                .onMove { stops.move(fromOffsets: $0, toOffset: $1) }
                 NavigationLink {
-                    FavoriteMapPicker(initial: destination ?? initial, destinationOnly: true) { coordinate, _ in
-                        destination = coordinate
-                        route = nil
+                    FavoriteMapPicker(initial: stops.last ?? initial, destinationOnly: true) { coordinate, _ in
+                        stops.append(coordinate)
                     }
-                } label: { Label("Choose on map", systemImage: "map") }
-                ForEach(favorites) { place in
-                    Button { destination = place.coordinate; route = nil } label: {
-                        Label(place.name, systemImage: "star")
+                } label: { Label("Add stop from map", systemImage: "map") }
+                Menu("Add favorite stop") {
+                    ForEach(favorites) { place in
+                        Button(place.name) { stops.append(place.coordinate) }
                     }
+                }.disabled(favorites.isEmpty)
+            }.disabled(calculating || starting || model.routeRunning)
+            Section("Saved routes") {
+                let matching = saved.filter { $0.walking == walking }
+                ForEach(matching) { item in
+                    Button(item.name) {
+                        stops = item.stops
+                        speed = item.speed
+                        variation = item.variation
+                    }
+                }.onDelete { offsets in
+                    let ids = Set(offsets.map { matching[$0].id })
+                    store(saved.filter { !ids.contains($0.id) })
                 }
-                if let destination {
-                    Text(String(format: "%.5f, %.5f", destination.latitude, destination.longitude)).font(.caption.monospacedDigit())
-                }
+                Button("Save current route") {
+                    routeName = ""
+                    savePresented = true
+                }.disabled(stops.isEmpty)
             }.disabled(calculating || starting || model.routeRunning)
             Section("Speed") {
                 LabeledContent("Target speed", value: String(format: "%.0f mph · %.0f km/h", speed / 1.609344, speed))
@@ -48,15 +86,17 @@ struct DriveModeView: View {
                 }
             }.disabled(model.routeRunning)
             Section("Route preview") {
-                if let route {
-                    Map(initialPosition: .rect(route.polyline.boundingMapRect)) {
-                        MapPolyline(route.polyline).stroke(Color.accentColor, lineWidth: 5)
+                if !routes.isEmpty {
+                    let line = AppModel.combinedPolyline(routes)
+                    let distance = routes.reduce(0) { $0 + $1.distance }
+                    Map(initialPosition: .rect(line.boundingMapRect)) {
+                        MapPolyline(line).stroke(Color.accentColor, lineWidth: 5)
                     }.frame(height: 240).id(previewID)
-                    LabeledContent("Distance", value: String(format: "%.1f mi · %.1f km", route.distance / 1609.344, route.distance / 1000))
-                    LabeledContent("Estimated duration", value: String(format: "%.0f min", route.distance / (speed / 3.6) / 60))
+                    LabeledContent("Distance", value: String(format: "%.1f mi · %.1f km", distance / 1609.344, distance / 1000))
+                    LabeledContent("Estimated duration", value: String(format: "%.0f min", distance / (speed / 3.6) / 60))
                 }
                 Button(calculating ? "Calculating…" : "Preview route") { preview() }
-                    .disabled(calculating || starting || destination == nil || model.routeRunning)
+                    .disabled(calculating || starting || stops.isEmpty || model.routeRunning)
                 if let error { Text(error).foregroundStyle(.red).font(.caption) }
             }
             Section {
@@ -70,18 +110,29 @@ struct DriveModeView: View {
                     } label: { Label(starting ? "Starting route…" : (walking ? "Start walk" : "Start drive"), systemImage: walking ? "figure.walk" : "car.fill").frame(maxWidth: .infinity).contentShape(Rectangle()) }
                     .buttonStyle(.borderedProminent)
                     .sensoryFeedback(.selection, trigger: starting)
-                    .disabled(destination == nil || calculating || starting)
+                    .disabled(stops.isEmpty || calculating || starting)
                 }
                 
                 Text("For location testing. Keep the app active for reliable updates.").font(.caption)
             }
         }.navigationTitle(walking ? "Walk Mode" : "Drive Mode")
+        .toolbar { EditButton() }
+        .alert("Save route", isPresented: $savePresented) {
+            TextField("Route name", text: $routeName)
+            Button("Save") {
+                let name = routeName.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty else { return }
+                store(saved + [PinpointSavedRoute(name: name, stops: stops, walking: walking, speed: speed, variation: variation)])
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .onChange(of: stops) { _, _ in routes = [] }
         .onAppear { if walking && speed > 10 { speed = 5 } }
-        .onChange(of: model.simulatedCoordinate) { _, _ in if !model.routeRunning && !starting { route = nil } }
+        .onChange(of: model.simulatedCoordinate) { _, _ in if !model.routeRunning && !starting { routes = [] } }
     }
 
     private func startMovement() {
-        guard let destination, !starting else { return }
+        guard !stops.isEmpty, !starting else { return }
         starting = true
         error = nil
         Task { @MainActor in
@@ -95,29 +146,33 @@ struct DriveModeView: View {
                 error = "Could not establish the starting location. Check connection diagnostics."
                 return
             }
-            model.beginRoute(to: destination, walking: walking, speed: speed, testVariation: walking ? 0 : variation, previewedRoute: previewOrigin == origin ? route : nil)
+            model.beginRoute(to: stops, walking: walking, speed: speed, testVariation: walking ? 0 : variation, previewedRoutes: previewOrigin == origin ? routes : [])
             if !model.routeRunning { error = "Movement could not start. Check connection diagnostics." }
         }
     }
 
     private func preview() {
-        guard let destination else { return }
+        guard !stops.isEmpty else { return }
         let origin = model.simulatedCoordinate ?? initial
         calculating = true
         error = nil
-        route = nil
+        routes = []
         Task { @MainActor in
             defer { calculating = false }
             do {
-                let request = MKDirections.Request()
-                request.source = MKMapItem(placemark: MKPlacemark(coordinate: origin.coreLocationCoordinate))
-                request.destination = MKMapItem(placemark: MKPlacemark(coordinate: destination.coreLocationCoordinate))
-                request.transportType = walking ? .walking : .automobile
-                route = try await MKDirections(request: request).calculate().routes.first
+                routes = try await AppModel.resolveRoute(from: origin, through: stops, walking: walking)
                 previewOrigin = origin
                 previewID = UUID()
-                if route == nil { error = "No mapped route found. Try a reachable destination." }
             } catch { self.error = error.localizedDescription }
         }
     }
+}
+
+private struct PinpointSavedRoute: Codable, Identifiable {
+    var id = UUID()
+    let name: String
+    let stops: [SelectedCoordinate]
+    let walking: Bool
+    let speed: Double
+    let variation: Double
 }

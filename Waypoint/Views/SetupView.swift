@@ -22,9 +22,15 @@ struct SetupView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
+                    Image(systemName: "checkmark.shield.fill").font(.largeTitle).foregroundStyle(Color.accentColor).accessibilityHidden(true)
                     Text(model.isReady ? "Your device is ready" : "Prepare your iPhone").font(.title2.bold())
                     ProgressView(value: Double([model.pairingState.isReady, model.isLocalDevVPNInstalled, model.tunnelState.isReady, model.developerImageState.isReady].filter { $0 }.count), total: 4)
-                    Text("Enable Developer Mode in iOS Settings, install LocalDevVPN, import this iPhone’s pairing record, then follow the connection guide when setting a location.").font(.subheadline).foregroundStyle(.secondary)
+                    if !model.isReady {
+                        Label("Enable Developer Mode in iOS Settings.", systemImage: "1.circle")
+                        Label("Install and connect LocalDevVPN.", systemImage: "2.circle")
+                        Label("Import this iPhone’s pairing record.", systemImage: "3.circle")
+                        Label("Follow the connection guide when setting a location.", systemImage: "4.circle")
+                    }
                     if !model.isReady && !model.isPreparing && model.pairingState.isReady && model.isLocalDevVPNInstalled {
                         Text("Return to the map and select Set location to follow guided preparation.").font(.caption)
                     }
