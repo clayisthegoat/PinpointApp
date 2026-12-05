@@ -14,8 +14,8 @@ export function SetupSection() {
           <span>Then just go.</span>
         </h2>
         <p>
-          The first connection takes a few steps. Waypoint keeps the path clear
-          and puts the right help exactly where you need it.
+          Use SideStore or AltStore Classic to sign the IPA, then follow the
+          in-app connection guide.
         </p>
 
         <img
@@ -70,6 +70,14 @@ export function SetupSection() {
         </ol>
 
         <div className="setup-disclosures" data-reveal>
+          <Disclosure id="status-widget" label="Installing the status widget">
+            <p>
+              Download the widget IPA and use a signer that supports App Groups.
+              Keep the widget extension when signing. With shared access, the
+              widget can display the last reported session status.
+            </p>
+            <TextLink href={links.widget}>Download the widget IPA</TextLink>
+          </Disclosure>
           <Disclosure
             id="pairing-help"
             label="Pairing file help"
@@ -78,7 +86,7 @@ export function SetupSection() {
             <ul>
               <li>
                 <strong>Using SideStore:</strong> choose Import with SideStore
-                when Waypoint asks.
+                when Pinpoint asks.
               </li>
               <li>
                 <strong>Using Files:</strong> connect the unlocked iPhone by USB,
@@ -97,7 +105,7 @@ export function SetupSection() {
                 Follow the Airplane Mode on and off prompts exactly, keeping
                 Wi-Fi off.
               </li>
-              <li>Wait until Waypoint confirms the spoof is active.</li>
+              <li>Wait until Pinpoint confirms the spoof is active.</li>
             </ol>
           </Disclosure>
         </div>
@@ -105,7 +113,7 @@ export function SetupSection() {
         <p className="setup-help" data-reveal>
           <Info aria-hidden="true" size={19} weight="regular" />
           <span>
-            Tap Stop before disconnecting LocalDevVPN. Need more help?{" "}
+            Tap Restore before disconnecting LocalDevVPN. Need more help?{" "}
             <a href={links.fullSetup}>
               Open the complete troubleshooting guide.
             </a>

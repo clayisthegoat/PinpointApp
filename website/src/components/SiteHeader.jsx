@@ -9,7 +9,7 @@ export function SiteHeader() {
       <nav aria-label="Primary navigation">
         <a href="#features">Features</a>
         <a href="#setup">Setup</a>
-        <a href={links.github}>GitHub</a>
+        <a href={links.release}>Release notes</a>
       </nav>
     </header>
   );

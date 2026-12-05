@@ -4,15 +4,15 @@ export function JourneySection() {
   return (
     <section className="journey-section" id="features">
       <div className="journey-heading" data-reveal>
-        <p className="section-kicker">How it works</p>
+        <p className="section-kicker">What’s new in v2.0</p>
         <h2>
-          Three moves,
+          Pick a place.
           <br />
-          one map.
+          Or map a route.
         </h2>
         <p>
-          Pick a destination once, then adjust your simulated location as often
-          as you need.
+          Set a fixed location or simulate movement along a route with multiple
+          stops.
         </p>
       </div>
 

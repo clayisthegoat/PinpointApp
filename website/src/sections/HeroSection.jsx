@@ -12,7 +12,7 @@ export function HeroSection() {
       <div className="hero-copy">
         <p className="eyebrow">
           <span className="status-dot" aria-hidden="true" />
-          Open source <span aria-hidden="true">·</span> Built for iOS 26
+          Pinpoint v2.0 <span aria-hidden="true">·</span> iOS 17.4+
         </p>
 
         <h1 id="hero-title">
@@ -22,21 +22,21 @@ export function HeroSection() {
         </h1>
 
         <p className="hero-description">
-          Pick a location and control iOS location simulation directly from
-          your iPhone.
+          Simulate a location, save your favorite spots, and preview multi-stop
+          walks and drives from your iPhone.
         </p>
 
         <div className="hero-actions">
           <a className="button button-primary" href={links.download}>
             <DownloadSimple aria-hidden="true" size={19} weight="bold" />
-            Download IPA
+            Download for iPhone
           </a>
           <a className="button button-secondary" href={links.setup}>
             Setup guide
           </a>
         </div>
 
-        <div className="proof-strip" aria-label="Waypoint requirements">
+        <div className="proof-strip" aria-label="Pinpoint requirements">
           {proofPoints.map(({ label, icon: Icon }) => (
             <span key={label}>
               <Icon aria-hidden="true" size={19} weight="regular" />

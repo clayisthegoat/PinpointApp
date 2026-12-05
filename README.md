@@ -11,7 +11,7 @@ A native iPhone location simulator with saved places, live map search and on-dev
 ![SwiftUI](https://img.shields.io/badge/SwiftUI-native-0284c7)
 ![License](https://img.shields.io/badge/license-AGPL--3.0-blue)
 
-[Download latest IPA](https://github.com/clayisthegoat/PinpointApp/releases/latest/download/Pinpoint-unsigned.ipa) · [All releases](https://github.com/clayisthegoat/PinpointApp/releases) · [Report an issue](https://github.com/clayisthegoat/PinpointApp/issues)
+[Pinpoint website](https://clayisthegoat.github.io/PinpointApp/) · [Download latest IPA](https://github.com/clayisthegoat/PinpointApp/releases/latest/download/Pinpoint-unsigned.ipa) · [All releases](https://github.com/clayisthegoat/PinpointApp/releases) · [Report an issue](https://github.com/clayisthegoat/PinpointApp/issues)
 </div>
 
 ## Features
